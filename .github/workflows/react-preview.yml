@@ -2,7 +2,7 @@ name: React preview validation
 
 on:
   push:
-    branches: [feature/react-ui-design-system]
+    branches: [master]
     paths:
       - 'react-app/**'
       - '.github/workflows/react-preview.yml'
