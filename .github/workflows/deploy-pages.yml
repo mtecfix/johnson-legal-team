@@ -6,7 +6,7 @@ name: Deploy static site to GitHub Pages
 # --- Current behavior (updated 2026-11-25) ---------------------------------------------------
 # This is the public STAGING copy of johnsonlegalteam.org:
 #   https://mtecfix.github.io/johnson-legal-team/          the full site, built from master
-#   https://mtecfix.github.io/johnson-legal-team/react/    the React redesign (react-app/), once it exists on master
+#   https://mtecfix.github.io/johnson-legal-team/react/    the React port of the public pages (react-app/), same content
 #
 # How it relates to production:
 #   - Staging = master, rebuilt on every push to master.
@@ -62,7 +62,7 @@ jobs:
 
       # The React app only exists on master after PR #2 merges. Until then these steps are skipped
       # and Pages serves only the static site. Once react-app/ is on master it appears at /react/.
-      # vite.config.js uses base './' and hash routing, so it works from a subfolder.
+      # vite.config.js uses base './' and one HTML file per page, so it works from a subfolder.
       - name: Set up Node.js (React app)
         if: ${{ hashFiles('react-app/package.json') != '' }}
         uses: actions/setup-node@v4
