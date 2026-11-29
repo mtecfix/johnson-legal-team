@@ -66,7 +66,9 @@ live_github() {
   local env pols prot
   env=$(gh "$GHAPI/environments/production" 2>/dev/null) || { echo '{}'; return; }
   pols=$(gh "$GHAPI/environments/production/deployment-branch-policies" | jq '[.branch_policies[]|{name,type}]|sort_by(.name)')
-  prot=$(gh "$GHAPI/branches/production/protection" | jq '{allow_force_pushes:.allow_force_pushes.enabled, allow_deletions:.allow_deletions.enabled}')
+  # 404 = branch not protected: force pushes and deletion are allowed. Report that as drift instead of crashing.
+  prot=$(gh "$GHAPI/branches/production/protection" 2>/dev/null | jq '{allow_force_pushes:.allow_force_pushes.enabled, allow_deletions:.allow_deletions.enabled}') \
+    || prot='{"allow_force_pushes":true,"allow_deletions":true}'
   jq -n --argjson e "$env" --argjson p "$pols" --argjson b "$prot" '{
     environment:{reviewers:[$e.protection_rules[]?|select(.type=="required_reviewers")|.reviewers[].reviewer.login]|sort,
                  custom_branch_policies:$e.deployment_branch_policy.custom_branch_policies, branch_policies:$p},
@@ -170,7 +172,9 @@ for item in "${ITEMS[@]}"; do
     check)
       if [ ! -f "$f" ]; then say "$item" "NO RECORD (run record)"; DRIFT=1
       elif same "$live" "$f"; then say "$item" "ok"
-      else say "$item" "DRIFT:"; diff <(norm <"$f") <(norm <<<"$live") | sed 's/^/      /' | head -20; DRIFT=1; fi;;
+      # `|| true`: diff exits 1 on any difference (and head can SIGPIPE sed), which under `set -e -o pipefail`
+      # would end the script after the first drifted item instead of checking all of them.
+      else say "$item" "DRIFT:"; { diff <(norm <"$f") <(norm <<<"$live") | sed 's/^/      /' | head -20; } || true; DRIFT=1; fi;;
     apply)
       [ -f "$f" ] || { say "$item" "no record; skipped"; continue; }
       if same "$live" "$f"; then say "$item" "ok (no change)"; continue; fi

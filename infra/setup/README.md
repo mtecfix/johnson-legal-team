@@ -13,7 +13,7 @@ Everything else was set up by hand once. `setup.sh` records those settings in `d
 
 | Item (`desired/` file) | What it is |
 |---|---|
-| `s3.json` | Bucket versioning (on), website hosting (`index.html`, `404.html`), public-read policy |
+| `s3.json` | Bucket versioning (on), website hosting (`index.html`, `404.html`), public-read policy for an allowlist of site files only (A/B/C/D variants, admin and portal pages are not public) |
 | `oidc.json` | Lets GitHub Actions sign in to AWS without stored keys |
 | `role-jlt-site-plan.json` | Read-only AWS role the deploy plan step uses (list the bucket) |
 | `role-jlt-site-deploy.json` | Write role used only after approval (upload/delete site files, read purge token) |
