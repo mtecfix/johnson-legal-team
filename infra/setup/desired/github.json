@@ -16,7 +16,7 @@
     ]
   },
   "production_branch_protection": {
-    "allow_deletions": false,
-    "allow_force_pushes": false
+    "allow_deletions": true,
+    "allow_force_pushes": true
   }
 }

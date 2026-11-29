@@ -13,12 +13,12 @@ Everything else was set up by hand once. `setup.sh` records those settings in `d
 
 | Item (`desired/` file) | What it is |
 |---|---|
-| `s3.json` | Bucket versioning (on), website hosting (`index.html`, `404.html`), public-read policy for an allowlist of site files only (A/B/C/D variants, admin and portal pages are not public) |
+| `s3.json` | Bucket versioning (on), website hosting (`index.html`, `404.html`), public-read policy for an allowlist of site files only (public pages, their CSS/JS/images and the A/B/C/D variants; admin, portal and login pages are not public) |
 | `oidc.json` | Lets GitHub Actions sign in to AWS without stored keys |
 | `role-jlt-site-plan.json` | Read-only AWS role the deploy plan step uses (list the bucket) |
 | `role-jlt-site-deploy.json` | Write role used only after approval (upload/delete site files, read purge token) |
 | `purge.json` | Facts about the Cloudflare cache-purge token in `johnsonlegalteam/cloudflare-purge` (the token itself is never stored in git) |
-| `github.json` | GitHub `production` environment: required reviewer, which branch/tags may deploy; `production` branch can't be force-pushed or deleted |
+| `github.json` | GitHub `production` environment: required reviewer, which branch/tags may deploy. `production` branch protection was removed on purpose (recorded as force push/delete allowed) |
 | `cf-rule.json` | Cloudflare rule that serves `/page` as `/page.html` (skips `/`, `/admin`, folders and `api/`) |
 | `routes.json` | Cloudflare Worker routes for the six test pages and `/api/*` |
 
