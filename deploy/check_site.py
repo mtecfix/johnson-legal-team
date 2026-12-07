@@ -9,14 +9,31 @@ import sys
 import tempfile
 import urllib.parse
 
-TEXT_SUFFIXES = {".html", ".js", ".css", ".json", ".md", ".yml", ".yaml", ".txt", ".xml"}
+TEXT_SUFFIXES = {
+    ".html", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".css", ".json",
+    ".md", ".yml", ".yaml", ".txt", ".xml", ".php", ".py", ".sh", ".toml",
+    ".ini", ".conf", ".cfg", ".env", ".pem", ".key", ".sql",
+}
+# Defense-in-depth: fail if an internal or setup-only path reaches a public build,
+# even if someone accidentally removes its entry from deploy/exclude.txt.
+FORBIDDEN_PUBLIC_PREFIXES = (
+    ".github/", "deploy/", "tools/", "backend/", "infra/", "lambda/", "docs/",
+    "api/", "portal-api/", "_site/", "php-api/", "_archive/", "_secrets-local/",
+    "jude-backend/", "react-app/", "admin/lead-setup/", "admin/payment-setup/",
+    "admin-ab/",
+)
+FORBIDDEN_PUBLIC_FILES = {
+    "google-oauth-setup.html", "README.md", "CASE-STUDY.md", "DEPLOY.md",
+    "KIRO-RESUME.md", "REMINDER.md", "PICKUP-HERE.txt", "LICENSE",
+    "netlify.toml", "package.json", ".gitignore", "variants.html", "plan.json",
+}
 SECRET_RE = re.compile(r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}"
                        r"|sk_live_[0-9A-Za-z]{20,}|rk_live_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
                        r"|xox[abprs]-[0-9A-Za-z-]{10,}")
-PLACEHOLDER_RE = re.compile(r"YOUR_[A-Z_]+|REPLACE_AFTER_DEPLOY|yourdomain\.com|your-unique-link-here")
+PLACEHOLDER_RE = re.compile(r"YOUR_[A-Z_]+|REPLACE_AFTER_DEPLOY|yourdomain\\.com|your-unique-link-here")
 EXTERNAL_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|#)", re.I)
-VARIANT_RE = re.compile(r"^(?P<base>.+)-(?P<v>[abcd])\.html$")
-INLINE_SCRIPT_RE = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
+VARIANT_RE = re.compile(r"^(?P<base>.+)-(?P<v>[abcd])\\.html$")
+INLINE_SCRIPT_RE = re.compile(r"<script(?![^>]*\\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
 
 
 class RefParser(html.parser.HTMLParser):
@@ -45,7 +62,12 @@ def main():
     site = pathlib.Path(sys.argv[1])
     failures, warnings = [], []
     files = [p for p in site.rglob("*") if p.is_file()]
-    html_files = sorted(p for p in files if p.suffix == ".html")
+    html_files = sorted(p for p in files if p.suffix.lower() == ".html")
+
+    for path in files:
+        rel = path.relative_to(site).as_posix()
+        if rel in FORBIDDEN_PUBLIC_FILES or any(rel.startswith(prefix) for prefix in FORBIDDEN_PUBLIC_PREFIXES):
+            failures.append(f"internal or setup-only path included in public build: {rel}")
 
     for page in html_files:
         text = page.read_text(encoding="utf-8", errors="replace")
