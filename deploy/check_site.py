@@ -30,10 +30,10 @@ FORBIDDEN_PUBLIC_FILES = {
 SECRET_RE = re.compile(r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}"
                        r"|sk_live_[0-9A-Za-z]{20,}|rk_live_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
                        r"|xox[abprs]-[0-9A-Za-z-]{10,}")
-PLACEHOLDER_RE = re.compile(r"YOUR_[A-Z_]+|REPLACE_AFTER_DEPLOY|yourdomain\\.com|your-unique-link-here")
+PLACEHOLDER_RE = re.compile(r"YOUR_[A-Z_]+|REPLACE_AFTER_DEPLOY|yourdomain\.com|your-unique-link-here")
 EXTERNAL_RE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|#)", re.I)
-VARIANT_RE = re.compile(r"^(?P<base>.+)-(?P<v>[abcd])\\.html$")
-INLINE_SCRIPT_RE = re.compile(r"<script(?![^>]*\\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
+VARIANT_RE = re.compile(r"^(?P<base>.+)-(?P<v>[abcd])\.html$")
+INLINE_SCRIPT_RE = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
 
 
 class RefParser(html.parser.HTMLParser):
