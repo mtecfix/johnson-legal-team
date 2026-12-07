@@ -1,5 +1,5 @@
 # Paths never published to the johnsonlegalteam.org bucket.
-#   /dir/   root-anchored directory      /file   root-anchored file (glob ok)      name   basename glob anywhere
+#   /dir/   root-anchored directory      /file   root-anchored file (glob ok)      name   basename glob
 /.git/
 /.github/
 /deploy/
@@ -12,6 +12,10 @@
 /portal-api/
 /_site/
 /admin/SETUP.md
+/admin/lead-setup/
+/admin/payment-setup/
+/admin-ab/
+/google-oauth-setup.html
 /README.md
 /CASE-STUDY.md
 /DEPLOY.md
