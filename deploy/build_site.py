@@ -47,21 +47,33 @@ def prepare_output(out: pathlib.Path):
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: build_site.py OUTPUT_DIR")
-    out = pathlib.Path(sys.argv[1]).resolve()
+    raw_out = pathlib.Path(sys.argv[1])
+    if raw_out.is_symlink():
+        sys.exit(f"refusing to use symlink output directory: {raw_out}")
+    out = raw_out.resolve()
     patterns = load_patterns()
     prepare_output(out)
     count = size = 0
     for path in sorted(ROOT.rglob("*")):
+        rel = pathlib.PurePosixPath(path.relative_to(ROOT).as_posix())
+        # Do not follow symlinks: a repository link could point at runner files
+        # (including the checkout's Git configuration) and copy them into a public build.
+        if path.is_symlink():
+            sys.exit(f"refusing to publish symlink: {rel.as_posix()}")
         if not path.is_file() or out in path.parents:
             continue
-        rel = pathlib.PurePosixPath(path.relative_to(ROOT).as_posix())
+        resolved = path.resolve(strict=True)
+        try:
+            resolved.relative_to(ROOT)
+        except ValueError:
+            sys.exit(f"refusing to publish source outside repository: {rel.as_posix()}")
         if is_excluded(rel, patterns):
             continue
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, target)
+        shutil.copy2(resolved, target)
         count += 1
-        size += path.stat().st_size
+        size += resolved.stat().st_size
     print(f"built {count} files ({size / 1_048_576:.1f} MiB) into {out}")
 
 
