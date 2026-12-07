@@ -26,7 +26,10 @@ FORBIDDEN_PUBLIC_FILES = {
     "google-oauth-setup.html", "README.md", "CASE-STUDY.md", "DEPLOY.md",
     "KIRO-RESUME.md", "REMINDER.md", "PICKUP-HERE.txt", "LICENSE",
     "netlify.toml", "package.json", ".gitignore", "variants.html", "plan.json",
+    "rds-credentials.json",
 }
+FORBIDDEN_PUBLIC_FILE_PREFIXES = (".env", "KIRO-", "PHP-COMPATIBILITY-AUDIT-", "client_secret_")
+FORBIDDEN_PUBLIC_SUFFIXES = {".pem", ".key", ".sql", ".pyc", ".p12", ".pfx"}
 SECRET_RE = re.compile(r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}"
                        r"|sk_live_[0-9A-Za-z]{20,}|rk_live_[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
                        r"|xox[abprs]-[0-9A-Za-z-]{10,}")
@@ -66,7 +69,12 @@ def main():
 
     for path in files:
         rel = path.relative_to(site).as_posix()
-        if rel in FORBIDDEN_PUBLIC_FILES or any(rel.startswith(prefix) for prefix in FORBIDDEN_PUBLIC_PREFIXES):
+        if (
+            rel in FORBIDDEN_PUBLIC_FILES
+            or any(rel.startswith(prefix) for prefix in FORBIDDEN_PUBLIC_PREFIXES)
+            or any(rel.startswith(prefix) for prefix in FORBIDDEN_PUBLIC_FILE_PREFIXES)
+            or path.suffix.lower() in FORBIDDEN_PUBLIC_SUFFIXES
+        ):
             failures.append(f"internal or setup-only path included in public build: {rel}")
 
     for page in html_files:
