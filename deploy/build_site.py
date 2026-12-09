@@ -56,6 +56,10 @@ def main():
     count = size = 0
     for path in sorted(ROOT.rglob("*")):
         rel = pathlib.PurePosixPath(path.relative_to(ROOT).as_posix())
+        # Excluded paths are never copied, so symlinks inside them (e.g. node_modules/.bin) are harmless.
+        # Check exclusions first so the symlink guard only applies to files that would be published.
+        if is_excluded(rel, patterns):
+            continue
         # Do not follow symlinks: a repository link could point at runner files
         # (including the checkout's Git configuration) and copy them into a public build.
         if path.is_symlink():
@@ -67,8 +71,6 @@ def main():
             resolved.relative_to(ROOT)
         except ValueError:
             sys.exit(f"refusing to publish source outside repository: {rel.as_posix()}")
-        if is_excluded(rel, patterns):
-            continue
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(resolved, target)
