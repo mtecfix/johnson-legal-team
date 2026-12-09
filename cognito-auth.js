@@ -12,8 +12,6 @@ const COGNITO_CONFIG = {
     RedirectUri: window.location.origin + '/client-login.html'
 };
 
-const ADMIN_EMAILS = ['mrtechfixes.ai@gmail.com', 'mrtechfixes@gmail.com', 'johnsonlegalteam@gmail.com'];
-
 // Decode JWT payload without verifying signature (verification is server-side)
 function decodeJwtPayload(token) {
     try {
@@ -21,13 +19,14 @@ function decodeJwtPayload(token) {
     } catch { return null; }
 }
 
-// Derive role from ID token payload + admin email list
+// Client-side role is used only for UI routing. The API independently
+// verifies the Cognito JWT and enforces authorization from signed group claims.
 function getRoleFromPayload(payload) {
     if (!payload) return 'client';
-    // Authorization roles come only from Cognito's signed group claims.
-    // Email addresses and browser-maintained allowlists are not role grants.
     const raw = payload['cognito:groups'] || [];
-    const groups = Array.isArray(raw) ? raw : String(raw).replace(/[\[\]]/g, '').split(/[\s,]+/).filter(Boolean);
+    const groups = Array.isArray(raw)
+        ? raw
+        : String(raw).replace(/[\[\]]/g, '').split(/[\s,]+/).filter(Boolean);
     if (groups.includes('super_admin')) return 'super_admin';
     if (groups.includes('admin')) return 'admin';
     return 'client';
@@ -178,36 +177,49 @@ class CognitoAuth {
 
     async handleRegister(e) {
         e.preventDefault();
-        const firstName = document.getElementById('firstName')?.value.trim() || '';
-        const lastName  = document.getElementById('lastName')?.value.trim() || '';
-        const email     = document.getElementById('registerEmail')?.value.trim().toLowerCase() || '';
+        const firstName = document.getElementById('firstName').value;
+        const lastName  = document.getElementById('lastName').value;
+        const email     = document.getElementById('registerEmail').value.trim();
+        const phone     = document.getElementById('phone').value;
+        const password  = document.getElementById('registerPassword').value;
+        const confirm   = document.getElementById('confirmPassword').value;
         const errorDiv  = document.getElementById('registerError');
         const successDiv = document.getElementById('registerSuccess');
 
-        errorDiv?.classList.add('d-none');
-        successDiv?.classList.add('d-none');
+        errorDiv.classList.add('d-none');
+        successDiv.classList.add('d-none');
 
-        if (!firstName || !lastName || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-            if (errorDiv) {
-                errorDiv.textContent = 'Enter your first name, last name, and a valid email address.';
-                errorDiv.classList.remove('d-none');
-            }
+        if (password !== confirm) {
+            errorDiv.textContent = 'Passwords do not match.';
+            errorDiv.classList.remove('d-none');
             return;
         }
 
-        // The deployed Cognito pool is administrator-created/invite-only.
-        // Do not call signUp or collect/store a password here. The firm creates
-        // the Cognito account only after reviewing the legal intake.
-        sessionStorage.setItem('pending_registration', JSON.stringify({
-            email, firstName, lastName, timestamp: Date.now()
-        }));
-        if (successDiv) {
-            successDiv.textContent = 'Your details are saved. Complete the legal intake for attorney review. Portal access is created only after approval.';
+        const attrs = [
+            new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'email',       Value: email }),
+            new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'given_name',  Value: firstName }),
+            new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'family_name', Value: lastName }),
+            new AmazonCognitoIdentity.CognitoUserAttribute({ Name: 'phone_number', Value: phone.startsWith('+') ? phone : `+1${phone.replace(/\D/g,'')}` })
+        ];
+
+        this.userPool.signUp(email, password, attrs, null, (err) => {
+            if (err) {
+                const msgs = {
+                    UsernameExistsException:   'An account with this email already exists.',
+                    InvalidPasswordException:  'Password does not meet requirements.',
+                    InvalidParameterException: 'Please check your input and try again.'
+                };
+                errorDiv.textContent = msgs[err.code] || 'Registration failed. Please try again.';
+                errorDiv.classList.remove('d-none');
+                return;
+            }
+
+            sessionStorage.setItem('pending_registration', JSON.stringify({ email, firstName, lastName, timestamp: Date.now() }));
+            successDiv.textContent = 'Account created! Redirecting to onboarding...';
             successDiv.classList.remove('d-none');
-        }
-        setTimeout(() => {
-            window.location.href = 'legal-onboarding.html?email=' + encodeURIComponent(email);
-        }, 1200);
+            document.getElementById('registerForm').reset();
+            setTimeout(() => { window.location.href = 'legal-onboarding.html?email=' + encodeURIComponent(email); }, 2500);
+        });
     }
 
     async exchangeCodeForTokens(code) {

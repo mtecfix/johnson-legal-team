@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.vite/
+.legacy-site/

@@ -1,0 +1,46 @@
+# Paths never published to the johnsonlegalteam.org bucket.
+#   /dir/   root-anchored directory      /file   root-anchored file (glob ok)      name   basename glob anywhere
+/.git/
+/.github/
+/deploy/
+/tools/
+/backend/
+/infra/
+/lambda/
+/docs/
+/api/
+/portal-api/
+/_site/
+/admin/SETUP.md
+/README.md
+/CASE-STUDY.md
+/DEPLOY.md
+/KIRO-RESUME.md
+/REMINDER.md
+/PICKUP-HERE.txt
+/LICENSE
+/netlify.toml
+/package.json
+/.gitignore
+/variants.html
+/plan.json
+.env*
+*.sql
+rds-credentials.json
+client_secret_*.json
+.DS_Store
+*.pyc
+__pycache__
+
+# --- Added 2026-11-25 (Pages staging work) -------------------------------------------------
+# These paths are repo-only. Neither the S3 bucket nor the GitHub Pages staging copy should
+# publish them. Most do not exist on production yet; they are listed now so that merging the
+# open draft PRs (#2 react-app, #3 php-api) cannot publish source code by accident.
+# The React app is built separately and published at /react/ on Pages only (deploy-pages.yml).
+/react-app/
+/php-api/
+/_archive/
+/_secrets-local/
+/jude-backend/
+KIRO-*.md
+PHP-COMPATIBILITY-AUDIT-*.md

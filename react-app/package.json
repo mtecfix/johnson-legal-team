@@ -1,0 +1,25 @@
+{
+  "name": "johnson-legal-team-react",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build && node scripts/check-dist.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "check": "node scripts/convert.mjs --verify && node scripts/check-parity.mjs",
+    "convert": "node scripts/convert.mjs",
+    "prepare-public": "node scripts/prepare-public.mjs",
+    "predev": "npm run prepare-public",
+    "prebuild": "npm run prepare-public"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^25.0.1",
+    "vite": "^6.4.6"
+  }
+}
