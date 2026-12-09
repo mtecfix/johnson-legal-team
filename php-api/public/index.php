@@ -129,7 +129,15 @@ function registerProfile(): never {
     $data = inputJson();
     $auth = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? '');
     if (!preg_match('/^Bearer\s+(.+)$/i', $auth, $m)) throw new HttpException('Sign in is required', 401);
-    $identity = aws('cognito')->getUser(['AccessToken' => $m[1]]);
+    try {
+        $identity = aws('cognito')->getUser(['AccessToken' => $m[1]]);
+    } catch (Aws\CognitoIdentityProvider\Exception\CognitoIdentityProviderException $e) {
+        // A bad, expired or revoked token is a client authentication failure, not a server fault.
+        if (in_array($e->getAwsErrorCode(), ['NotAuthorizedException', 'UserNotFoundException', 'InvalidParameterException'], true)) {
+            throw new HttpException('Sign in is required', 401);
+        }
+        throw $e;
+    }
     $attrs = [];
     foreach ($identity['UserAttributes'] ?? [] as $attr) $attrs[$attr['Name']] = $attr['Value'];
     $verifiedEmail = strtolower((string)($attrs['email'] ?? ''));
