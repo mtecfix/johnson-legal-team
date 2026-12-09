@@ -12,8 +12,6 @@ const COGNITO_CONFIG = {
     RedirectUri: window.location.origin + '/client-login.html'
 };
 
-const ADMIN_EMAILS = ['mrtechfixes.ai@gmail.com', 'mrtechfixes@gmail.com', 'johnsonlegalteam@gmail.com'];
-
 // Decode JWT payload without verifying signature (verification is server-side)
 function decodeJwtPayload(token) {
     try {
@@ -21,20 +19,23 @@ function decodeJwtPayload(token) {
     } catch { return null; }
 }
 
-// Derive role from ID token payload + admin email list
-function getRoleFromPayload(payload, email) {
+// Client-side role is used only for UI routing. The API independently
+// verifies the Cognito JWT and enforces authorization from signed group claims.
+function getRoleFromPayload(payload) {
     if (!payload) return 'client';
-    // Support Cognito Groups
-    const groups = payload['cognito:groups'] || [];
-    if (groups.includes('super_admin') || email === 'mrtechfixes.ai@gmail.com') return 'super_admin';
-    if (groups.includes('admin') || ADMIN_EMAILS.includes(email)) return 'admin';
+    const raw = payload['cognito:groups'] || [];
+    const groups = Array.isArray(raw)
+        ? raw
+        : String(raw).replace(/[\[\]]/g, '').split(/[\s,]+/).filter(Boolean);
+    if (groups.includes('super_admin')) return 'super_admin';
+    if (groups.includes('admin')) return 'admin';
     return 'client';
 }
 
 function storeSession(tokens) {
     const payload = decodeJwtPayload(tokens.id_token);
     const email   = payload?.email || '';
-    const role    = getRoleFromPayload(payload, email);
+    const role    = getRoleFromPayload(payload);
 
     sessionStorage.setItem('cognito_access_token',  tokens.access_token);
     sessionStorage.setItem('cognito_id_token',       tokens.id_token);
