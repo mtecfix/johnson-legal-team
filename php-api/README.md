@@ -21,6 +21,7 @@ This directory is the version-controlled recovery and remediation baseline for t
 - Legal disclosure acknowledgements are validated server-side; browser checkbox validation is not trusted.
 - Profile creation verifies the Cognito access token with Cognito `GetUser`, requires a verified matching email, and always assigns the client role. Browser-supplied role values are ignored.
 - CORS is restricted to configured origins. Responses are not cacheable.
+- Admin intake notifications set `Reply-To` to the submitter's validated email, so staff can answer by replying.
 - Intake records are persisted before SES delivery. If SES fails, the API returns HTTP 202 with a warning rather than falsely reporting that the saved intake was lost.
 
 ## Environment variables

@@ -117,7 +117,7 @@ function submitIntake(string $type): never {
             'Email' => $email, 'Phone' => (string)($item['phone'] ?? ''),
             'Legal matter' => $matter, 'Urgency' => $urgency,
             'Description' => (string)$item['case_description'], 'Preferred contact' => $contact,
-        ], $approve, $deny));
+        ], $approve, $deny), [$email]); // Reply goes straight to the person who submitted the intake.
     } catch (Throwable $e) {
         error_log('[jlt-api] intake saved but admin email failed: ' . $e->getMessage());
         respond(['success' => true, 'notification' => 'failed', 'message' => 'Your intake was saved. Please call the office to confirm receipt.'], 202);

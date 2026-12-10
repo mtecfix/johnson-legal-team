@@ -133,15 +133,21 @@ function approvalLink(string $email, string $type, string $action, string $submi
     return rtrim(cfg('SITE_URL', 'https://johnsonlegalteam.org'), '/') . '/api/approve-registration.php?' . http_build_query($params);
 }
 
-function sendEmail(array $to, string $subject, string $html): void {
-    aws('ses')->sendEmail([
+/**
+ * @param string[] $replyTo Addresses the recipient's Reply button should use. Only pass addresses
+ *                         that already passed emailAddress() validation.
+ */
+function sendEmail(array $to, string $subject, string $html, array $replyTo = []): void {
+    $request = [
         'Source' => cfg('FROM_EMAIL', 'webmaster@johnsonlegalteam.org'),
         'Destination' => ['ToAddresses' => array_values($to)],
         'Message' => [
             'Subject' => ['Data' => $subject, 'Charset' => 'UTF-8'],
             'Body' => ['Html' => ['Data' => $html, 'Charset' => 'UTF-8']],
         ],
-    ]);
+    ];
+    if ($replyTo) $request['ReplyToAddresses'] = array_values($replyTo);
+    aws('ses')->sendEmail($request);
 }
 
 function adminEmails(): array {
