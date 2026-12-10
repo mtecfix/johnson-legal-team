@@ -61,8 +61,8 @@ class OnboardingForm {
         };
 
         try {
-            // Submit to backend API
-            const response = await fetch('../api/onboarding.php', {
+            // Submit to the API on its own domain (no dependency on the Cloudflare /api/* proxy Worker).
+            const response = await fetch('https://api.johnsonlegalteam.org/api/onboarding.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
