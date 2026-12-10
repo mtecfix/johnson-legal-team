@@ -1,0 +1,15 @@
+{
+  "name": "johnson-legal-team/php-intake-api",
+  "description": "Version-controlled PHP intake and approval API for Johnson Legal Team",
+  "type": "project",
+  "require": {
+    "aws/aws-sdk-php": "^3.337",
+    "bref/bref": "^3.0",
+    "php": ">=8.3"
+  },
+  "config": {
+    "sort-packages": true,
+    "optimize-autoloader": true
+  },
+  "license": "proprietary"
+}
