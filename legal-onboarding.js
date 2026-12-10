@@ -65,7 +65,9 @@ class LegalOnboarding {
         };
 
         try {
-            const response = await fetch('api/legal-onboarding.php', {
+            // Call the API directly on its own domain so the form does not depend on the
+            // Cloudflare /api/* proxy Worker. CORS on the API allows the firm's origins.
+            const response = await fetch('https://api.johnsonlegalteam.org/api/legal-onboarding.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)
