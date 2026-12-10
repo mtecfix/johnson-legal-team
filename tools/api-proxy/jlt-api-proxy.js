@@ -12,6 +12,9 @@ const ALLOWED = new Set([
   '/api/health',
 ]);
 const FORWARD_HEADERS = ['content-type', 'accept', 'accept-language', 'user-agent', 'origin', 'referer'];
+// The profile endpoint verifies the Cognito access token itself, so it needs the bearer token.
+// No other endpoint reads it, so it is withheld everywhere else; cookies are never forwarded.
+const AUTHORIZATION_PATHS = new Set(['/api/user-registration.php']);
 
 export async function handle(request, upstream = UPSTREAM) {
   const url = new URL(request.url);
@@ -25,6 +28,8 @@ export async function handle(request, upstream = UPSTREAM) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const authorization = request.headers.get('authorization');
+  if (authorization && AUTHORIZATION_PATHS.has(url.pathname)) headers.set('authorization', authorization);
   const clientIp = request.headers.get('cf-connecting-ip');
   if (clientIp) headers.set('x-forwarded-for', clientIp);
   const hasBody = !['GET', 'HEAD'].includes(request.method);

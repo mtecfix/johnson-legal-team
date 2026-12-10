@@ -27,22 +27,50 @@ This directory is the version-controlled recovery and remediation baseline for t
 
 Required: `TABLE_USER_PROFILES`, `TABLE_LEGAL_ONBOARDING`, `TABLE_CLIENT_ONBOARDING`, `HMAC_SECRET_ARN`, `COGNITO_USER_POOL_ID`.
 
-Optional: `AWS_REGION` (default `us-east-1`), `SITE_URL` (default `https://johnsonlegalteam.org`), `CORS_ORIGINS`, `ADMIN_EMAILS`, `FROM_EMAIL`.
+Optional: `AWS_REGION` (default `us-east-1`), `SITE_URL` (default `https://johnsonlegalteam.org`; production sets `https://api.johnsonlegalteam.org`), `CORS_ORIGINS`, `ADMIN_EMAILS`, `FROM_EMAIL`.
+
+`SITE_URL` is only used to build the approve/deny links in admin emails. It must point at a host that routes `/api/approve-registration.php` to this API.
 
 The Secrets Manager secret referenced by `HMAC_SECRET_ARN` must contain JSON with an `hmac_secret` value of at least 32 characters. Never commit secret values.
 
 ## Build and verification
 
+`composer.lock` is committed so every build installs exactly the dependency versions that were tested. Update it deliberately with `composer update` and re-test; do not delete it.
+
 ```bash
 cd php-api
 composer validate --strict
-composer install --no-interaction --prefer-dist
+composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 php -l public/index.php
 php -l src/bootstrap.php
 php tests/smoke.php
 ```
 
-The deployed Lambda was inspected on 2026-11-24: runtime `provided.al2023`, handler `public/index.php`, Bref PHP 8.3 layer v25, and `BREF_RUNTIME=fpm`. The deployment layer/runtime and Lambda handler must remain aligned with that Bref PHP-FPM layer. The current production function uses `provided.al2023` and the handler path `public/index.php`. Do not deploy this branch until the package has been built, tested against the deployed Bref layer, and reviewed against the live DynamoDB key schemas and Cognito configuration.
+The deployed Lambda was inspected on 2026-11-24: runtime `provided.al2023`, handler `public/index.php`, Bref PHP 8.3 layer v25, and `BREF_RUNTIME=fpm`. The deployment layer/runtime and Lambda handler must remain aligned with that Bref PHP-FPM layer. The current production function uses `provided.al2023` and the handler path `public/index.php`.
+
+## Production deployment
+
+Deployed 2026-12-10 from master `98d8576`.
+
+| Piece | Value |
+|---|---|
+| Lambda | `jlt-php-api`, alias `live` (API Gateway calls the alias, never `$LATEST`) |
+| Versions | `1` = code deployed 2026-11-17 (pre-hardening rollback point); `2` = this code with the old `SITE_URL`; `3` = this code with `SITE_URL=https://api.johnsonlegalteam.org` (live) |
+| API Gateway | HTTP API `lpkyw27bm0`, `$default` stage, route `ANY /api/{proxy+}` |
+| Custom domain | `api.johnsonlegalteam.org` (regional, TLS 1.2, ACM certificate, auto-renews while the ACM validation CNAME stays in Cloudflare) |
+| DNS | Cloudflare CNAME `api` -> `d-oedbuyt5z9.execute-api.us-east-1.amazonaws.com`, **DNS-only**. Do not enable the Cloudflare proxy: the zone SSL mode is Flexible, which would send plain HTTP to API Gateway. |
+| Same-origin path | `johnsonlegalteam.org/api/*` is forwarded by the Cloudflare Worker in `tools/api-proxy/` |
+
+Release steps used (repeat for future releases):
+
+1. Build with the same PHP as production: the Bref `php-83` layer's `bin/php` plus `composer install --no-dev --optimize-autoloader`; zip `public src vendor composer.json composer.lock`.
+2. `aws lambda update-function-code` (changes `$LATEST` only; live traffic is on the alias), then `aws lambda publish-version`.
+3. Point the `test` alias at the new version and exercise it with `aws lambda invoke --qualifier test`.
+4. `aws lambda update-alias --name live --function-version <new>`.
+
+Rollback: `aws lambda update-alias --function-name jlt-php-api --name live --function-version <previous>`. Published versions keep their own environment variables, so a rollback also restores that version's `SITE_URL`.
+
+Environment variable changes only reach production after publishing a new version and moving `live`.
 
 ## Important migration notes
 

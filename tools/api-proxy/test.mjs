@@ -13,6 +13,8 @@ check('cookies/authorization not forwarded', !last.init.headers.get('cookie') &&
 check('response no-store', r.headers.get('cache-control') === 'no-store' && r.status === 200);
 r = await handle(new Request(S + '/api/approve-registration.php?type=legal&email=a%40b.co&action=approve&token=t'), 'https://up');
 check('GET query string preserved', last.u === 'https://up/api/approve-registration.php?type=legal&email=a%40b.co&action=approve&token=t' && last.init.body === undefined);
+r = await handle(new Request(S + '/api/user-registration.php', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok', Cookie: 'secret=1' }, body: '{}' }), 'https://up');
+check('authorization forwarded to profile endpoint only', last.init.headers.get('authorization') === 'Bearer tok' && !last.init.headers.get('cookie'));
 last = null; r = await handle(new Request(S + '/api/auth.php'), 'https://up');
 check('unknown path 404, backend not called', r.status === 404 && last === null);
 r = await handle(new Request(S + '/api/health'), 'https://boom');
